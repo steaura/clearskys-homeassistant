@@ -1,0 +1,82 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add a place",
+        "description": "Tonight's stargazing forecast from ClearSkys (clearskys.app) for a place: a score from 0 to 100, the best window, cloud, moon and the next nights.",
+        "data": {
+          "name": "Name",
+          "latitude": "Latitude",
+          "longitude": "Longitude",
+          "profile": "Scoring profile"
+        },
+        "data_description": {
+          "profile": "How the night is scored, as in the ClearSkys app."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach ClearSkys. Check the connection and try again."
+    },
+    "abort": {
+      "already_configured": "This place and profile are already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "ClearSkys options",
+        "data": {
+          "profile": "Scoring profile"
+        }
+      }
+    }
+  },
+  "selector": {
+    "profile": {
+      "options": {
+        "default": "General",
+        "astrophotography": "Astrophotography",
+        "visual": "Visual / Binoculars",
+        "planetary": "Planetary / Lunar",
+        "aurora": "Aurora chasing"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "score": {
+        "name": "Tonight score"
+      },
+      "rating": {
+        "name": "Tonight rating"
+      },
+      "best_window": {
+        "name": "Best window"
+      },
+      "cloud": {
+        "name": "Cloud tonight"
+      },
+      "moon": {
+        "name": "Moon illumination"
+      },
+      "event": {
+        "name": "Meteor shower"
+      },
+      "sunset": {
+        "name": "Sunset"
+      },
+      "tomorrow_score": {
+        "name": "Tomorrow night score"
+      },
+      "updated": {
+        "name": "Forecast updated"
+      }
+    },
+    "binary_sensor": {
+      "good_night": {
+        "name": "Good night tonight"
+      }
+    }
+  }
+}
