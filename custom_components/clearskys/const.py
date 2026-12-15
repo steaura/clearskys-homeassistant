@@ -7,7 +7,7 @@ DOMAIN = "clearskys"
 
 API_URL = "https://clearskys.app/api/tonight"
 SITE_URL = "https://clearskys.app"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 USER_AGENT = f"HomeAssistant-ClearSkys/{VERSION} (+https://github.com/steaura/clearskys-homeassistant)"
 
 # The server works each place out at most once every 30 minutes and caches it,
