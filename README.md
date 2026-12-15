@@ -28,9 +28,11 @@ Use it to get a notification when tonight is worth going out, turn the garden li
 
 Each place is a device, `ClearSkys <name>`.
 
+**Your entity IDs may differ from the ones below.** Home Assistant builds them from the device's name and can add the area, so yours could be `sensor.home_clearskys_home_tonight_score`. Find yours in **Developer tools → States** (search for `clearskys`) and use those in the examples.
+
 | Entity | State | Notes |
 |---|---|---|
-| `sensor.clearskys_<name>_tonight_score` | 0–100 | Attributes: `label`, `band`, `profile`, `best_window`, `hourly` (tonight hour by hour: local `hour`, `score`, `band`), `next_nights` |
+| `sensor.clearskys_<name>_tonight_score` | 0–100 | Attributes: `label`, `band`, `profile`, `best_window`, `hourly` (tonight hour by hour: local `hour`, `time` it starts, `score`, `band`), `next_nights` |
 | `sensor.clearskys_<name>_tonight_rating` | Poor, Mixed, Good, Excellent | Or "No darkness tonight" in summer at high latitudes |
 | `binary_sensor.clearskys_<name>_good_night_tonight` | on / off | On when tonight scores Good or Excellent: the one to automate on |
 | `sensor.clearskys_<name>_best_window` | e.g. `22:00–02:00` | The clearest stretch of darkness, in the place's time |
@@ -84,21 +86,75 @@ automation:
             Tonight scores {{ states('sensor.clearskys_home_tonight_score') }}/100.
 ```
 
-**Dashboard: tonight hour by hour** (a Markdown card)
+## Example dashboard cards
+
+Each card names its sensors once at the top: change `sensor.clearskys_home_` to your own prefix (see **Entities**).
+
+**Tonight hour by hour as coloured dots** (the built-in Markdown card)
 
 ```yaml
 type: markdown
-content: >
-  {% set s = 'sensor.clearskys_home_tonight_score' %}
-  **{{ states('sensor.clearskys_home_tonight_rating') }} · {{ states(s) }}/100**
-  {% for h in state_attr(s, 'hourly') or [] %}
-  {{ '%02d' % h.hour }}:00 {{ h.score if h.score is not none else '–' }}
-  {% endfor %}
+content: |
+  {% set p = 'sensor.clearskys_home_' %}
+  {% set s = p ~ 'tonight_score' %}
+  {% set dot = {'excellent': '🟢', 'good': '🟢', 'mixed': '🟡', 'poor': '🔴'} %}
+  {% set hrs = state_attr(s, 'hourly') or [] %}
+  ### {{ states(s) }}/100 · {{ states(p ~ 'tonight_rating') }}
+  {% if states(p ~ 'best_window') not in ['unknown', 'unavailable'] %}Best {{ states(p ~ 'best_window') }}{% else %}No clear window tonight{% endif %}
+
+  |{% for h in hrs %} {{ '%02d' % h.hour }} |{% endfor %}
+  |{% for h in hrs %}:-:|{% endfor %}
+  |{% for h in hrs %} {{ dot.get(h.band, '⚪') }} |{% endfor %}
 ```
+
+Use `content: |`, not `content: >`: `>` joins the lines and breaks the table.
+
+**Tonight hour by hour as bars** (needs [ApexCharts Card](https://github.com/RomRider/apexcharts-card), from HACS)
+
+```yaml
+type: custom:apexcharts-card
+header:
+  show: true
+  title: Tonight
+  show_states: true
+graph_span: 24h
+span:
+  start: hour
+  offset: -2h
+now:
+  show: true
+  label: Now
+yaxis:
+  - min: 0
+    max: 100
+    decimals: 0
+apex_config:
+  legend:
+    show: false
+  plotOptions:
+    bar:
+      columnWidth: 80%
+      colors:
+        ranges:
+          - { from: 0, to: 44.9, color: "#f07070" }      # Poor
+          - { from: 45, to: 64.9, color: "#f0c04e" }     # Mixed
+          - { from: 65, to: 79.9, color: "#b5de6a" }     # Good
+          - { from: 80, to: 100, color: "#46e0a2" }      # Excellent
+series:
+  - entity: sensor.clearskys_home_tonight_score
+    name: Score
+    type: column
+    data_generator: |
+      return (entity.attributes.hourly || [])
+        .filter((h) => h.time && h.score !== null)
+        .map((h) => [new Date(h.time).getTime(), h.score]);
+```
+
+The chart runs from two hours ago to a day ahead, so the whole night fits whenever you look. Bars need version 1.0.2 or later (each hour's `time`).
 
 ## How it works
 
-The integration asks ClearSkys for tonight's forecast every 30 minutes. That's as often as the forecast changes: ClearSkys works each place out from the latest weather model runs and keeps it for 30 minutes. If ClearSkys is briefly busy, the last forecast stays until the next update.
+The integration asks ClearSkys for tonight's forecast every 30 minutes. That's as often as the forecast changes: ClearSkys works each place out from the latest weather model runs and keeps it for 30 minutes. If ClearSkys is briefly busy, the last forecast stays, for up to two hours; after that the entities go unavailable until a new forecast arrives, so nothing automates on an old one.
 
 It sends only the coordinates you entered and the profile. No account is needed.
 

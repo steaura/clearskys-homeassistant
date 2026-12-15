@@ -28,8 +28,10 @@ def _score_attrs(t: Tonight) -> dict[str, Any]:
         "band": t.band,
         "profile": t.profile_tag or "General",
         "best_window": t.best,
-        # Tonight hour by hour: the place's local hour, the score and its band.
-        "hourly": [{"hour": h.hour, "score": h.score, "band": h.band} for h in t.hours],
+        # Tonight hour by hour: the place's local hour, when it starts (ISO,
+        # for charts; None from an older server), the score and its band.
+        "hourly": [{"hour": h.hour, "time": h.start.isoformat() if h.start else None,
+                    "score": h.score, "band": h.band} for h in t.hours],
         "next_nights": [{"day": n.day, "score": n.score, "band": n.band, "label": n.label,
                          "cloud": n.cloud, "best_window": n.best} for n in t.nights],
     }

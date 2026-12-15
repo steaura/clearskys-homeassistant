@@ -37,6 +37,36 @@ def test_bad_hours_are_dropped(bad_hours):
     assert parse({"kind": "score", "score": 1, "label": "Poor", "band": "poor", **bad_hours}).hours == []
 
 
+def test_hour_start_times():
+    t = parse({**FULL, "h_start": 1797285600})   # 2026-12-14T22:00Z
+    assert [h.start.isoformat() for h in t.hours] == [
+        "2026-12-14T22:00:00+00:00", "2026-12-14T23:00:00+00:00",
+        "2026-12-15T00:00:00+00:00", "2026-12-15T01:00:00+00:00"]
+    assert all(h.start is None for h in parse(FULL).hours)   # older server
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -1, 101, 1e300, "82", True, None])
+def test_out_of_range_numbers_are_unknown(bad):
+    t = parse({**FULL, "score": bad, "cloud": bad, "moon": bad, "n1_score": bad})
+    assert (t.score, t.cloud, t.moon) == (None, None, None)
+    assert [n.day for n in t.nights] == ["Wed", "Thu"]   # a night with no usable score is left out
+
+
+@pytest.mark.parametrize("bad", [float("nan"), -5, 10**15, "x"])
+def test_bad_times_are_unknown(bad):
+    t = parse({**FULL, "at": bad, "sunset": bad, "h_start": bad})
+    assert (t.made, t.sunset, t.hours[0].start) == (None, None, None)
+
+
+@pytest.mark.parametrize("bad_hours", [
+    {"h_hours": "22,24", "h_scores": "1,2", "h_bands": "pp"},
+    {"h_hours": "22,23", "h_scores": "1,120", "h_bands": "pe"},
+    {"h_hours": "22,23", "h_scores": "1,2", "h_bands": "px"},
+])
+def test_hours_out_of_range_drop_the_strip(bad_hours):
+    assert parse({"kind": "score", "score": 1, "label": "Poor", "band": "poor", **bad_hours}).hours == []
+
+
 def test_errors():
     with pytest.raises(ClearSkysNoAnswer):
         parse({"kind": "none"})

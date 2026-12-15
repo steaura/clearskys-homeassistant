@@ -26,7 +26,7 @@ async def test_form_defaults_to_home_and_creates(hass: HomeAssistant, aioclient_
     r = await hass.config_entries.flow.async_configure(r["flow_id"], INPUT)
     assert r["type"] is FlowResultType.CREATE_ENTRY
     assert r["title"] == "Kielder" and r["data"] == INPUT
-    assert r["result"].unique_id == "55.23,-2.58,visual"
+    assert r["result"].unique_id == "55.2300,-2.5800,visual"
 
 
 async def test_cannot_connect(hass: HomeAssistant, aioclient_mock):
@@ -48,6 +48,15 @@ async def test_same_place_and_profile_once(hass: HomeAssistant, aioclient_mock):
     r = await _start(hass)
     r = await hass.config_entries.flow.async_configure(r["flow_id"], INPUT)
     assert r["type"] is FlowResultType.ABORT and r["reason"] == "already_configured"
+
+
+async def test_nearby_place_is_its_own(hass: HomeAssistant, aioclient_mock):
+    aioclient_mock.get(API_URL, json=FULL)
+    MockConfigEntry(domain=DOMAIN, data=INPUT, unique_id="55.2300,-2.5800,visual").add_to_hass(hass)
+    r = await _start(hass)
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {**INPUT, CONF_LATITUDE: 55.234})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    assert r["result"].unique_id == "55.2340,-2.5800,visual"
 
 
 async def test_options_change_profile(hass: HomeAssistant, aioclient_mock):

@@ -33,7 +33,8 @@ async def test_entities(hass: HomeAssistant, aioclient_mock):
     s = hass.states.get("sensor.clearskys_galgorm_tonight_score")
     assert s.state == "82"
     assert s.attributes["profile"] == "Astro" and s.attributes["best_window"] == "19:00–06:13"
-    assert s.attributes["hourly"][1] == {"hour": 23, "score": 85, "band": "excellent"}
+    assert s.attributes["hourly"][1] == {"hour": 23, "time": None, "score": 85,
+                                              "band": "excellent"}
     assert s.attributes["next_nights"][0]["day"] == "Tue"
     assert "clearskys.app" in s.attributes["attribution"]
     assert hass.states.get("sensor.clearskys_galgorm_tonight_rating").state == "Excellent"
@@ -64,6 +65,36 @@ async def test_busy_server_keeps_last_forecast(hass: HomeAssistant, aioclient_mo
     await hass.async_block_till_done()
     assert aioclient_mock.call_count == 1
     assert hass.states.get("sensor.clearskys_galgorm_tonight_score").state == "82"
+
+
+async def test_busy_server_keeps_last_forecast_two_hours_only(hass: HomeAssistant, aioclient_mock, freezer):
+    aioclient_mock.get(API_URL, json=FULL)
+    await _setup(hass, MockConfigEntry(domain=DOMAIN, title="Galgorm", data=DATA))
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_URL, json={"kind": "none"})
+
+    async def poll():
+        freezer.tick(timedelta(minutes=31))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    for _ in range(3):   # 93 minutes
+        await poll()
+    assert hass.states.get("sensor.clearskys_galgorm_tonight_score").state == "82"
+    await poll()         # 124 minutes
+    assert hass.states.get("sensor.clearskys_galgorm_tonight_score").state == "unavailable"
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(API_URL, json=FULL)
+    await poll()
+    assert hass.states.get("sensor.clearskys_galgorm_tonight_score").state == "82"
+
+
+async def test_hourly_attribute_has_times(hass: HomeAssistant, aioclient_mock):
+    aioclient_mock.get(API_URL, json={**FULL, "h_start": 1797285600})
+    await _setup(hass, MockConfigEntry(domain=DOMAIN, title="Galgorm", data=DATA))
+    hourly = hass.states.get("sensor.clearskys_galgorm_tonight_score").attributes["hourly"]
+    assert hourly[0] == {"hour": 22, "time": "2026-12-14T22:00:00+00:00", "score": 70, "band": "good"}
+    assert hourly[2] == {"hour": 0, "time": "2026-12-15T00:00:00+00:00", "score": None, "band": None}
 
 
 async def test_server_error_makes_entities_unavailable(hass: HomeAssistant, aioclient_mock):

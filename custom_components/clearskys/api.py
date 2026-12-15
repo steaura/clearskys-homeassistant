@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 import asyncio
+import math
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import aiohttp
@@ -38,6 +39,7 @@ class Hour:
     hour: int
     score: int | None
     band: str | None
+    start: datetime | None = None   # when the hour starts (server v3.256.1 on)
 
 
 @dataclass
@@ -66,11 +68,17 @@ class Tonight:
 
 
 def _int(v: Any) -> int | None:
-    if isinstance(v, bool):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
         return None
-    if isinstance(v, (int, float)):
-        return int(round(v))
-    return None
+    if isinstance(v, float) and not math.isfinite(v):
+        return None
+    return round(v)
+
+
+def _pct(v: Any) -> int | None:
+    """A score or a percentage: 0 to 100, anything else unknown."""
+    n = _int(v)
+    return n if n is not None and 0 <= n <= 100 else None
 
 
 def _str(v: Any) -> str | None:
@@ -82,9 +90,11 @@ def _time(v: Any) -> datetime | None:
     if n is None or n <= 0:
         return None
     try:
-        return datetime.fromtimestamp(n, UTC)
+        t = datetime.fromtimestamp(n, UTC)
     except (OverflowError, OSError, ValueError):
         return None
+    # Before 2020 or past 2100 is not a forecast time.
+    return t if 2020 <= t.year < 2100 else None
 
 
 def _hours(data: dict) -> list[Hour]:
@@ -94,14 +104,18 @@ def _hours(data: dict) -> list[Hour]:
     hs, ss = hours.split(","), scores.split(",")
     if not (len(hs) == len(ss) == len(bands)):
         return []
+    first = _time(data.get("h_start"))
     out = []
-    for h, s, b in zip(hs, ss, bands, strict=True):
+    for i, (h, s, b) in enumerate(zip(hs, ss, bands, strict=True)):
         try:
             hour = int(h)
             score = int(s) if s.strip() else None
         except ValueError:
             return []
-        out.append(Hour(hour=hour, score=score, band=BAND_LETTERS.get(b)))
+        if not 0 <= hour <= 23 or (score is not None and not 0 <= score <= 100) or b not in BAND_LETTERS and b != "-":
+            return []   # not the strip this integration knows: none rather than a wrong one
+        out.append(Hour(hour=hour, score=score, band=BAND_LETTERS.get(b),
+                        start=first + timedelta(hours=i) if first else None))
     return out
 
 
@@ -119,21 +133,21 @@ def parse(data: Any) -> Tonight:
         raise ClearSkysError(f"unexpected kind {kind!r}")
     nights = []
     for n in (1, 2, 3):
-        day, score = _str(data.get(f"n{n}_day")), _int(data.get(f"n{n}_score"))
+        day, score = _str(data.get(f"n{n}_day")), _pct(data.get(f"n{n}_score"))
         if day and score is not None:
             nights.append(Night(day=day, score=score, band=_str(data.get(f"n{n}_band")) or "",
-                                label=_str(data.get(f"n{n}_label")), cloud=_int(data.get(f"n{n}_cloud")),
+                                label=_str(data.get(f"n{n}_label")), cloud=_pct(data.get(f"n{n}_cloud")),
                                 best=_str(data.get(f"n{n}_best"))))
     return Tonight(
         kind="score",
-        score=_int(data.get("score")),
+        score=_pct(data.get("score")),
         label=_str(data.get("label")) or "",
         band=_str(data.get("band")),
         made=_time(data.get("at")),
         sunset=_time(data.get("sunset")),
         best=_str(data.get("best")),
-        cloud=_int(data.get("cloud")),
-        moon=_int(data.get("moon")),
+        cloud=_pct(data.get("cloud")),
+        moon=_pct(data.get("moon")),
         event=_str(data.get("event")),
         profile_tag=_str(data.get("profile_tag")),
         nights=nights,

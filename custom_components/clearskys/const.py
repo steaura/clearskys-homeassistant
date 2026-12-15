@@ -7,13 +7,15 @@ DOMAIN = "clearskys"
 
 API_URL = "https://clearskys.app/api/tonight"
 SITE_URL = "https://clearskys.app"
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 USER_AGENT = f"HomeAssistant-ClearSkys/{VERSION} (+https://github.com/steaura/clearskys-homeassistant)"
 
 # The server works each place out at most once every 30 minutes and caches it,
 # so polling more often only returns the same answer.
 UPDATE_INTERVAL = timedelta(minutes=30)
 REQUEST_TIMEOUT = 20
+# A busy server keeps the last forecast up to this long; then unavailable.
+KEEP_LAST_FOR = timedelta(hours=2)
 
 CONF_PROFILE = "profile"
 DEFAULT_PROFILE = "default"
