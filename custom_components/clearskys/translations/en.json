@@ -63,6 +63,23 @@
       "event": {
         "name": "Meteor shower"
       },
+      "confidence": {
+        "name": "Forecast confidence",
+        "state": {
+          "high": "High",
+          "moderate": "Moderate",
+          "low": "Low"
+        },
+        "state_attributes": {
+          "method": {
+            "name": "Method",
+            "state": {
+              "stability": "How steady the forecast has been",
+              "horizon": "Lead time only"
+            }
+          }
+        }
+      },
       "sunset": {
         "name": "Sunset"
       },

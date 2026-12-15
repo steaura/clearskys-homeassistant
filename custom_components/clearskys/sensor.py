@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .api import Tonight
+from .const import CONFIDENCE_LEVELS
 from .coordinator import ClearSkysConfigEntry, ClearSkysCoordinator
 from .entity import ClearSkysEntity
 
@@ -62,6 +63,9 @@ SENSORS: tuple[ClearSkysSensorDescription, ...] = (
     ClearSkysSensorDescription(key="moon", native_unit_of_measurement=PERCENTAGE,
                                state_class=SensorStateClass.MEASUREMENT, value=lambda t: t.moon),
     ClearSkysSensorDescription(key="event", value=lambda t: t.event),
+    ClearSkysSensorDescription(key="confidence", device_class=SensorDeviceClass.ENUM,
+                               options=CONFIDENCE_LEVELS, value=lambda t: t.confidence,
+                               attrs=lambda t: {"method": t.confidence_method}),
     ClearSkysSensorDescription(key="sunset", device_class=SensorDeviceClass.TIMESTAMP,
                                value=lambda t: t.sunset),
     ClearSkysSensorDescription(key="tomorrow_score", state_class=SensorStateClass.MEASUREMENT,

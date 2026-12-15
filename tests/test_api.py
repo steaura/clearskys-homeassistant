@@ -67,6 +67,16 @@ def test_hours_out_of_range_drop_the_strip(bad_hours):
     assert parse({"kind": "score", "score": 1, "label": "Poor", "band": "poor", **bad_hours}).hours == []
 
 
+@pytest.mark.parametrize(("conf", "method", "want"), [
+    ("High", "stability", ("high", "stability")), ("Moderate", "horizon", ("moderate", "horizon")),
+    ("Low", "stability", ("low", "stability")), ("Very sure", "x", (None, None)), (None, "x", (None, None)),
+    (3, "x", (None, None)),
+])
+def test_confidence(conf, method, want):
+    t = parse({**FULL, "conf": conf, "conf_method": method})
+    assert (t.confidence, t.confidence_method) == want
+
+
 def test_errors():
     with pytest.raises(ClearSkysNoAnswer):
         parse({"kind": "none"})

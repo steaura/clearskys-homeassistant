@@ -7,7 +7,7 @@ DOMAIN = "clearskys"
 
 API_URL = "https://clearskys.app/api/tonight"
 SITE_URL = "https://clearskys.app"
-VERSION = "1.0.2"
+VERSION = "1.1.0"
 USER_AGENT = f"HomeAssistant-ClearSkys/{VERSION} (+https://github.com/steaura/clearskys-homeassistant)"
 
 # The server works each place out at most once every 30 minutes and caches it,
@@ -27,3 +27,5 @@ ATTRIBUTION = "Stargazing forecast by ClearSkys (clearskys.app). Weather data by
 # Score bands, as the site and app colour them.
 GOOD_BANDS = ("good", "excellent")
 BAND_LETTERS = {"p": "poor", "m": "mixed", "g": "good", "e": "excellent"}
+# Forecast confidence, as the site labels it.
+CONFIDENCE_LEVELS = ["high", "moderate", "low"]

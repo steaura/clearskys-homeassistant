@@ -38,6 +38,7 @@ Each place is a device, `ClearSkys <name>`.
 | `sensor.clearskys_<name>_best_window` | e.g. `22:00–02:00` | The clearest stretch of darkness, in the place's time |
 | `sensor.clearskys_<name>_cloud_tonight` | % | |
 | `sensor.clearskys_<name>_moon_illumination` | % | |
+| `sensor.clearskys_<name>_forecast_confidence` | High, Moderate, Low | How far to trust tonight's score. Attribute `method`: `stability` (how steady ClearSkys's forecast for this place has been over recent updates) or `horizon` (too little history yet, so judged on lead time alone: Moderate at best). A place gains history as ClearSkys forecasts it, so a new one reads Moderate at first. Needs ClearSkys's server from 15 Dec 2026 |
 | `sensor.clearskys_<name>_meteor_shower` | e.g. `Geminids peak tonight` | Unknown when no major shower is near its peak |
 | `sensor.clearskys_<name>_tomorrow_night_score` | 0–100 | Attributes: `day`, `label`, `cloud`, `best_window` |
 | `sensor.clearskys_<name>_sunset` | time | |
@@ -57,6 +58,11 @@ automation:
       - condition: state
         entity_id: binary_sensor.clearskys_home_good_night_tonight
         state: "on"
+      - condition: not
+        conditions:
+          - condition: state
+            entity_id: sensor.clearskys_home_forecast_confidence
+            state: "low"
     actions:
       - action: notify.notify
         data:
@@ -64,7 +70,8 @@ automation:
           message: >
             {{ states('sensor.clearskys_home_tonight_rating') }}
             ({{ states('sensor.clearskys_home_tonight_score') }}/100),
-            best {{ states('sensor.clearskys_home_best_window') }}.
+            best {{ states('sensor.clearskys_home_best_window') }},
+            {{ states('sensor.clearskys_home_forecast_confidence') | capitalize }} confidence.
 ```
 
 **Meteor shower reminder**

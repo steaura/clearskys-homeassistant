@@ -89,6 +89,20 @@ async def test_busy_server_keeps_last_forecast_two_hours_only(hass: HomeAssistan
     assert hass.states.get("sensor.clearskys_galgorm_tonight_score").state == "82"
 
 
+async def test_confidence_sensor(hass: HomeAssistant, aioclient_mock):
+    aioclient_mock.get(API_URL, json=FULL)
+    await _setup(hass, MockConfigEntry(domain=DOMAIN, title="Galgorm", data=DATA))
+    s = hass.states.get("sensor.clearskys_galgorm_forecast_confidence")
+    assert s.state == "high" and s.attributes["method"] == "stability"
+    assert s.attributes["options"] == ["high", "moderate", "low"]
+
+
+async def test_older_server_has_no_confidence(hass: HomeAssistant, aioclient_mock):
+    aioclient_mock.get(API_URL, json={k: v for k, v in FULL.items() if not k.startswith("conf")})
+    await _setup(hass, MockConfigEntry(domain=DOMAIN, title="Galgorm", data=DATA))
+    assert hass.states.get("sensor.clearskys_galgorm_forecast_confidence").state == "unknown"
+
+
 async def test_hourly_attribute_has_times(hass: HomeAssistant, aioclient_mock):
     aioclient_mock.get(API_URL, json={**FULL, "h_start": 1797285600})
     await _setup(hass, MockConfigEntry(domain=DOMAIN, title="Galgorm", data=DATA))

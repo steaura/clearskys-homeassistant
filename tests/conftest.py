@@ -11,6 +11,7 @@ FULL = {
     "n3_day": "Thu", "n3_score": 19, "n3_band": "poor",
     "h_hours": "22,23,0,2", "h_scores": "70,85,,90", "h_bands": "ge-e",
     "event": "Geminids peak tonight", "profile_tag": "Astro",
+    "conf": "High", "conf_method": "stability",
 }
 
 

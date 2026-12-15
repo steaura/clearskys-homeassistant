@@ -9,7 +9,7 @@ from typing import Any
 
 import aiohttp
 
-from .const import API_URL, BAND_LETTERS, DEFAULT_PROFILE, REQUEST_TIMEOUT, USER_AGENT
+from .const import API_URL, BAND_LETTERS, CONFIDENCE_LEVELS, DEFAULT_PROFILE, REQUEST_TIMEOUT, USER_AGENT
 
 
 class ClearSkysError(Exception):
@@ -57,6 +57,8 @@ class Tonight:
     moon: int | None = None
     event: str | None = None
     profile_tag: str | None = None
+    confidence: str | None = None          # "high", "moderate", "low" (server v3.257.0 on)
+    confidence_method: str | None = None   # "stability" or "horizon"
     nights: list[Night] = field(default_factory=list)
     hours: list[Hour] = field(default_factory=list)
 
@@ -95,6 +97,11 @@ def _time(v: Any) -> datetime | None:
         return None
     # Before 2020 or past 2100 is not a forecast time.
     return t if 2020 <= t.year < 2100 else None
+
+
+def _confidence(v: Any) -> str | None:
+    s = _str(v)
+    return s.lower() if s and s.lower() in CONFIDENCE_LEVELS else None
 
 
 def _hours(data: dict) -> list[Hour]:
@@ -150,6 +157,8 @@ def parse(data: Any) -> Tonight:
         moon=_pct(data.get("moon")),
         event=_str(data.get("event")),
         profile_tag=_str(data.get("profile_tag")),
+        confidence=_confidence(data.get("conf")),
+        confidence_method=_str(data.get("conf_method")) if _confidence(data.get("conf")) else None,
         nights=nights,
         hours=_hours(data),
     )
