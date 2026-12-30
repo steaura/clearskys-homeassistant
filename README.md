@@ -150,6 +150,8 @@ series:
   - entity: sensor.clearskys_home_tonight_score
     name: Score
     type: column
+    show:
+      in_header: raw
     data_generator: |
       return (entity.attributes.hourly || [])
         .filter((h) => h.time && h.score !== null)
