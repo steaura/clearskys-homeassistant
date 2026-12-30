@@ -8,9 +8,8 @@ Use it to get a notification when tonight is worth going out, turn the garden li
 
 **HACS (recommended)**
 
-1. In HACS, open the menu (⋮) → **Custom repositories**, add `https://github.com/steaura/clearskys-homeassistant` as an **Integration**.
-2. Search for **ClearSkys** in HACS and download it.
-3. Restart Home Assistant.
+1. In HACS, search for **ClearSkys** and download it, or [open it in your HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=steaura&repository=clearskys-homeassistant&category=integration).
+2. Restart Home Assistant.
 
 **Manually:** copy `custom_components/clearskys` into your `config/custom_components` folder and restart.
 
